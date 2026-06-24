@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createTimer } from '../src/timer.js';
 
 describe('Timer state object', () => {
@@ -124,5 +124,75 @@ describe('Timer.reset()', () => {
     expect(snap.startTs).toBeNull();
     expect(snap.pausedAt).toBeNull();
     expect(snap.pausedAccumMs).toBe(0);
+  });
+});
+
+describe('Timer.tick()', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('running 1 秒后 tick() 减少 1 秒', () => {
+    const t = createTimer();
+    t.start();
+    vi.advanceTimersByTime(1000);
+    t.tick();
+    expect(t.getRemainingSec()).toBe(1500 - 1);
+  });
+
+  it('running 60 秒后 tick() 减少 60 秒', () => {
+    const t = createTimer();
+    t.start();
+    vi.advanceTimersByTime(60_000);
+    t.tick();
+    expect(t.getRemainingSec()).toBe(1500 - 60);
+  });
+
+  it('paused 期间 tick() 不改变 remainingSec', () => {
+    const t = createTimer();
+    t.start();
+    vi.advanceTimersByTime(10_000);
+    t.pause();
+    vi.advanceTimersByTime(30_000);
+    t.tick();
+    expect(t.getRemainingSec()).toBe(1500 - 10);
+  });
+
+  it('pause 5 秒再 resume，10 秒后 tick() 显示 10 秒流逝（非 15）', () => {
+    const t = createTimer();
+    t.start();
+    vi.advanceTimersByTime(5_000);
+    t.pause();
+    vi.advanceTimersByTime(5_000);
+    t.start();
+    vi.advanceTimersByTime(10_000);
+    t.tick();
+    expect(t.getRemainingSec()).toBe(1500 - 5 - 10);
+  });
+
+  it('倒计时归零时自动切到 finished', () => {
+    const t = createTimer({ initialSec: 3 });
+    t.start();
+    vi.advanceTimersByTime(3_000);
+    t.tick();
+    expect(t.getPhase()).toBe('finished');
+    expect(t.getRemainingSec()).toBe(0);
+  });
+
+  it('idle 状态下 tick() 是 no-op', () => {
+    const t = createTimer();
+    vi.advanceTimersByTime(5000);
+    t.tick();
+    expect(t.getRemainingSec()).toBe(1500);
+  });
+
+  it('finished 状态下 tick() 是 no-op', () => {
+    const t = createTimer({ initialSec: 2 });
+    t.start();
+    vi.advanceTimersByTime(2_000);
+    t.tick();
+    expect(t.getPhase()).toBe('finished');
+    vi.advanceTimersByTime(5000);
+    t.tick();
+    expect(t.getRemainingSec()).toBe(0);
   });
 });

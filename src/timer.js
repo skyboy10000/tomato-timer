@@ -47,6 +47,17 @@ export function createTimer(options = {}) {
     state.pausedAccumMs = 0;
   }
 
+  function tick() {
+    if (state.phase === 'idle' || state.phase === 'finished') return;
+    const referenceTs = state.phase === 'running' ? Date.now() : state.pausedAt;
+    const elapsedMs = referenceTs - state.startTs - state.pausedAccumMs;
+    const newRemaining = state.totalSec - Math.floor(elapsedMs / 1000);
+    state.remainingSec = Math.max(0, newRemaining);
+    if (state.remainingSec === 0 && state.phase === 'running') {
+      state.phase = 'finished';
+    }
+  }
+
   return {
     getPhase: () => state.phase,
     getTotalSec: () => state.totalSec,
@@ -55,5 +66,6 @@ export function createTimer(options = {}) {
     start,
     pause,
     reset,
+    tick,
   };
 }
