@@ -57,3 +57,29 @@ describe('Timer.start()', () => {
     expect(t.getPhase()).toBe('running');
   });
 });
+
+describe('Timer.pause()', () => {
+  let t;
+  beforeEach(() => { t = createTimer(); });
+
+  it('running 状态下 pause() 切到 paused', () => {
+    t.start();
+    t.pause();
+    expect(t.getPhase()).toBe('paused');
+  });
+
+  it('pause() 记录 pausedAt 时间戳', () => {
+    t.start();
+    const before = Date.now();
+    t.pause();
+    const after = Date.now();
+    const snap = t.snapshot();
+    expect(snap.pausedAt).toBeGreaterThanOrEqual(before);
+    expect(snap.pausedAt).toBeLessThanOrEqual(after);
+  });
+
+  it('idle 状态下 pause() 不改变 phase', () => {
+    t.pause();
+    expect(t.getPhase()).toBe('idle');
+  });
+});

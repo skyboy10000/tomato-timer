@@ -34,6 +34,8 @@ export function createTimer(options = {}) {
 
   // 占位：完整实现在任务 5
   function pause() {
+    if (state.phase !== 'running') return;
+    state.pausedAt = Date.now();
     state.phase = 'paused';
   }
 
