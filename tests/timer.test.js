@@ -83,3 +83,46 @@ describe('Timer.pause()', () => {
     expect(t.getPhase()).toBe('idle');
   });
 });
+
+describe('Timer.reset()', () => {
+  it('idle 状态下 reset() 保持 idle', () => {
+    const t = createTimer();
+    t.reset();
+    expect(t.getPhase()).toBe('idle');
+    expect(t.getRemainingSec()).toBe(1500);
+  });
+
+  it('running 状态下 reset() 回到 idle', () => {
+    const t = createTimer();
+    t.start();
+    t.reset();
+    expect(t.getPhase()).toBe('idle');
+  });
+
+  it('paused 状态下 reset() 回到 idle', () => {
+    const t = createTimer();
+    t.start();
+    t.pause();
+    t.reset();
+    expect(t.getPhase()).toBe('idle');
+  });
+
+  it('reset() 保留 totalSec（不回到默认 25 分钟）', () => {
+    const t = createTimer({ initialSec: 45 * 60 });
+    t.start();
+    t.reset();
+    expect(t.getTotalSec()).toBe(45 * 60);
+    expect(t.getRemainingSec()).toBe(45 * 60);
+  });
+
+  it('reset() 清空 startTs / pausedAt / pausedAccumMs', () => {
+    const t = createTimer();
+    t.start();
+    t.pause();
+    t.reset();
+    const snap = t.snapshot();
+    expect(snap.startTs).toBeNull();
+    expect(snap.pausedAt).toBeNull();
+    expect(snap.pausedAccumMs).toBe(0);
+  });
+});

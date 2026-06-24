@@ -39,6 +39,14 @@ export function createTimer(options = {}) {
     state.phase = 'paused';
   }
 
+  function reset() {
+    state.phase = 'idle';
+    state.remainingSec = state.totalSec;
+    state.startTs = null;
+    state.pausedAt = null;
+    state.pausedAccumMs = 0;
+  }
+
   return {
     getPhase: () => state.phase,
     getTotalSec: () => state.totalSec,
@@ -46,5 +54,6 @@ export function createTimer(options = {}) {
     snapshot: () => ({ ...state }),
     start,
     pause,
+    reset,
   };
 }
