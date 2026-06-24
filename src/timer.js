@@ -7,6 +7,7 @@ const DEFAULT_DURATION_SEC = 25 * 60;
 
 export function createTimer(options = {}) {
   const initialSec = options.initialSec ?? DEFAULT_DURATION_SEC;
+  const onFinish = options.onFinish ?? (() => {});
 
   const state = {
     phase: 'idle',           // 'idle' | 'running' | 'paused' | 'finished'
@@ -55,7 +56,20 @@ export function createTimer(options = {}) {
     state.remainingSec = Math.max(0, newRemaining);
     if (state.remainingSec === 0 && state.phase === 'running') {
       state.phase = 'finished';
+      onFinish();
     }
+  }
+
+  function setDuration(minutes) {
+    if (state.phase === 'running') {
+      return { ok: false, error: '运行中无法修改时长' };
+    }
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180) {
+      return { ok: false, error: '请输入 1-180 之间的整数' };
+    }
+    state.totalSec = minutes * 60;
+    state.remainingSec = state.totalSec;
+    return { ok: true };
   }
 
   return {
@@ -67,5 +81,6 @@ export function createTimer(options = {}) {
     pause,
     reset,
     tick,
+    setDuration,
   };
 }

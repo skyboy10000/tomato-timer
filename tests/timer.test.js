@@ -196,3 +196,71 @@ describe('Timer.tick()', () => {
     expect(t.getRemainingSec()).toBe(0);
   });
 });
+
+describe('Timer.setDuration()', () => {
+  it('合法值（1-180 分钟）返回 { ok: true } 并更新', () => {
+    const t = createTimer();
+    const result = t.setDuration(45);
+    expect(result).toEqual({ ok: true });
+    expect(t.getTotalSec()).toBe(45 * 60);
+    expect(t.getRemainingSec()).toBe(45 * 60);
+  });
+
+  it('setDuration(0) 返回错误对象，不修改状态', () => {
+    const t = createTimer();
+    const result = t.setDuration(0);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('1-180');
+    expect(t.getTotalSec()).toBe(1500);
+  });
+
+  it('setDuration(-5) 返回错误对象', () => {
+    const t = createTimer();
+    const result = t.setDuration(-5);
+    expect(result.ok).toBe(false);
+  });
+
+  it('setDuration(181) 返回错误对象', () => {
+    const t = createTimer();
+    const result = t.setDuration(181);
+    expect(result.ok).toBe(false);
+  });
+
+  it('setDuration(1.5) 返回错误对象（非整数）', () => {
+    const t = createTimer();
+    const result = t.setDuration(1.5);
+    expect(result.ok).toBe(false);
+  });
+
+  it('running 状态下 setDuration 返回错误（不可中途修改）', () => {
+    const t = createTimer();
+    t.start();
+    const result = t.setDuration(60);
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('运行中');
+  });
+});
+
+describe('Timer onFinish callback', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('归零时调用 onFinish 回调', () => {
+    const onFinish = vi.fn();
+    const t = createTimer({ initialSec: 2, onFinish });
+    t.start();
+    vi.advanceTimersByTime(2_000);
+    t.tick();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('onFinish 不会重复触发', () => {
+    const onFinish = vi.fn();
+    const t = createTimer({ initialSec: 2, onFinish });
+    t.start();
+    vi.advanceTimersByTime(2_000);
+    t.tick();
+    t.tick();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+});
