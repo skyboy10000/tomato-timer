@@ -17,10 +17,32 @@ export function createTimer(options = {}) {
     pausedAccumMs: 0,
   };
 
+  function start() {
+    if (state.phase === 'paused') {
+      // 从暂停恢复：补偿累计暂停时间
+      state.pausedAccumMs += Date.now() - state.pausedAt;
+      state.pausedAt = null;
+      state.phase = 'running';
+    } else if (state.phase === 'idle' || state.phase === 'finished') {
+      state.startTs = Date.now();
+      state.pausedAccumMs = 0;
+      state.remainingSec = state.totalSec;
+      state.phase = 'running';
+    }
+    // running 状态下重复 start() 是 no-op
+  }
+
+  // 占位：完整实现在任务 5
+  function pause() {
+    state.phase = 'paused';
+  }
+
   return {
     getPhase: () => state.phase,
     getTotalSec: () => state.totalSec,
     getRemainingSec: () => state.remainingSec,
     snapshot: () => ({ ...state }),
+    start,
+    pause,
   };
 }

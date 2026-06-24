@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { createTimer } from '../src/timer.js';
 
 describe('Timer state object', () => {
@@ -23,5 +23,37 @@ describe('Timer state object', () => {
     expect(snap.startTs).toBeNull();
     expect(snap.pausedAt).toBeNull();
     expect(snap.pausedAccumMs).toBe(0);
+  });
+});
+
+describe('Timer.start()', () => {
+  let t;
+  beforeEach(() => { t = createTimer(); });
+
+  it('idle 状态下 start() 切到 running', () => {
+    t.start();
+    expect(t.getPhase()).toBe('running');
+  });
+
+  it('paused 状态下 start() 切回 running', () => {
+    t.start();
+    t.pause();
+    t.start();
+    expect(t.getPhase()).toBe('running');
+  });
+
+  it('idle 状态下 start() 记录 startTs（大于 0）', () => {
+    const before = Date.now();
+    t.start();
+    const after = Date.now();
+    const snap = t.snapshot();
+    expect(snap.startTs).toBeGreaterThanOrEqual(before);
+    expect(snap.startTs).toBeLessThanOrEqual(after);
+  });
+
+  it('running 状态下再调用 start() 不改变 phase', () => {
+    t.start();
+    t.start();
+    expect(t.getPhase()).toBe('running');
   });
 });
