@@ -20,6 +20,19 @@
         "decorations": true,
         "alwaysOnTop": false,
         "center": true
+      },
+      {
+        "label": "alert",
+        "title": "时间到！",
+        "url": "alert.html",
+        "width": 350,
+        "height": 220,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "center": true
       }
     ],
     "security": {
